@@ -91,9 +91,22 @@ Do this on the breadboard with the IMUs lying on the table, **not** strapped on.
 1. Unplug USB. Wire the **upper-arm** and **forearm** IMUs to bus 0 as in the table (GPIO8/9, SAO to GND and 3V3).
 2. Double-check 3V3 and GND are not swapped (a reversed supply can destroy a breakout).
 3. Plug in USB. In PlatformIO choose **i2c-scanner → Upload**, then **Monitor** (115200).
+   - `platformio.ini` lives in `firmware\esp32`, **not** the repository root. If the PlatformIO sidebar says "You have not yet opened a PlatformIO project", use **PIO Home → Open → Open Project** and pick `firmware\esp32` (or open `firmware\esp32\platformio.ini` in the editor).
+   - In **Project Tasks**, expand **i2c-scanner** (not `esp32-s3-n16r8`) and click **General → Upload**, then **General → Monitor**. The same from a terminal in `firmware\esp32`:
+     ```powershell
+     pio run -e i2c-scanner -t upload
+     pio device monitor -e i2c-scanner
+     ```
+   - If the monitor is blank, press **RST** on the board.
 4. The scanner reads bus 0 only.
 
-- [x] **Pass:** it reports exactly two devices, `0x68` and `0x69`.
+- [x] **Pass:** it reports exactly two devices, `0x68` and `0x69`. Expected output:
+  ```
+  Scanning I2C bus...
+  I2C device found at 0x68
+  I2C device found at 0x69
+  Scan complete: 2 device(s) found
+  ```
 - If one is missing: re-seat the wire, check SAO and CS, and re-check the solder joints. A single missing device usually means SAO or SDA/SCL on that board.
 
 Close the Serial Monitor (Ctrl+C) before the next stage: only one program can use the COM port.
@@ -104,8 +117,12 @@ Close the Serial Monitor (Ctrl+C) before the next stage: only one program can us
 2. In PlatformIO select the default environment **esp32-s3-n16r8** → **Upload**. If it will not upload, hold **BOOT**, tap **RST**, release **BOOT**, and retry.
 3. Open **Monitor** (115200). Keep the board still for 2 s after reset. The LED is **blue** while calibrating the gyros and **green** when streaming. Red means no IMU found.
 4. Read the `#` lines at start-up.
+   - The `#` lines are printed only in the first 1 to 2 s after reset. The ESP32-S3 USB connection drops and reconnects on reset, so the monitor often attaches too late and you only see `{"t":…}` data lines. That is normal. Pressing **RST** with the monitor open does not reliably bring them back.
+   - If you miss them, use the data itself as proof: a slot with numbers is an IMU that was found, and `null` means not found or not fitted (slot 3 is `null` when no spare is wired). So Pass 1 is satisfied by Pass 2.
+   - The LED turns **blue** again whenever the board reboots, including when you close the monitor. Keep it still about 3 s and it returns to green. If it stays blue for more than about 5 s, something is wrong.
+   - `enc` showing `null` and `force_raw` showing `0` is expected when no encoders or load cell are connected.
 
-- [x] **Pass 1:** you see `BMI160 upper arm at 0x68 ready`, `forearm at 0x69 ready` and `hand at 0x68 ready`.
+- [x] **Pass 1:** you see `BMI160 upper arm at 0x68 ready`, `forearm at 0x69 ready` and `hand at 0x68 ready` (or, if the `#` lines were missed, slots 0, 1 and 2 all contain numbers).
 - [x] **Pass 2:** one `{"t":…}` line about every 20 ms (50 Hz), with a 6-number array for slots 0, 1 and 2 (`null` for unused slots).
 - [x] **Pass 3 (stationary):** for each IMU the accelerometer magnitude `sqrt(ax²+ay²+az²)` is about **1.0 g** (0.97 to 1.03) and the gyro values are within about ±0.5°/s.
 - [x] **Pass 4 (motion):** tilt one IMU 90° and the gravity reading moves to another axis. Pick one IMU up and turn it: only its gyro numbers change.
@@ -119,7 +136,8 @@ Close the Serial Monitor again.
 ## Stage 3: Find the COM port
 
 1. Open **Device Manager → Ports (COM & LPT)**. Note the entry for the ESP32 (for example `COM11`). Unplug and replug to confirm which one it is.
-2. The port number can change when you use another USB socket.
+   - The board appears as `USB Serial Device (COMn)`. On the first bench it was `COM4`. The PlatformIO monitor also prints it (`Terminal on COM4`).
+2. The port number can change when you use another USB socket. Use your own number wherever the guide shows `COM11`.
 
 ## Stage 4: Start the simulator
 
@@ -139,8 +157,9 @@ It prints the addresses to open. If a phone or second laptop cannot connect, all
 ```
 Use `--side left` for the left arm, and drop `--hand-imu 2` if the hand IMU is not fitted. Never put a person's name in `--session`.
 
-- [x] **Pass:** Terminal B prints a countdown, and the therapist view shows source "sensors" as live.
+- [x] **Pass:** Terminal B prints a countdown, and the therapist view shows source "sensors" as live. Terminal A prints `source connected: sensors`.
 - If it says `No data from the ESP32`: close the Serial Monitor, check the COM number, press **RST**.
+- With the IMUs lying flat on the table, Terminal B may print `Calibration failed: upper-arm IMU chip must face away from the body ... Retrying.` several times. That is expected off the body. It retries by itself and finishes with `Calibrated - streaming joint angles`. Stage 5 shows how to hold the IMUs so it passes first time.
 
 ## Stage 5: Static orientation check (off the body)
 
@@ -159,6 +178,10 @@ Mounting rules (these must match the code):
 
 - [x] **Pass:** the model's elbow follows the tilt in the correct direction.
 - If an angle moves the wrong way, the IMU is mounted rotated: fix the mounting (do not change the code first).
+
+**Finding the X axis.** Look at the **top face** (the chip side) of the breakout, next to the small square chip or in a corner, for a small silkscreen drawing with **X** and **Y** arrows. Use a lamp or a phone camera zoomed in. If the board has no drawing, use the chip's pin-1 dot as a reference and find the direction by test: tilt the IMU while watching the model, and when the model moves the right way, mark that edge with tape as "toward the hand".
+
+**Worked example (first bench session).** Tilting the forearm IMU down made the model's forearm go **up**. Cause: the forearm IMU's X axis pointed toward the elbow. Fix: turn the board 180° flat (like turning a page around on a table) so X points toward the hand, press **Calibrate**, test again. Always re-calibrate after re-mounting, because a calibration made before the turn stays inverted. Mark the correct "toward the hand" edge with tape so you mount it the same way every time. Then check the upper arm and hand IMUs against the table above.
 
 ## Stage 6: Strap on and calibrate
 
@@ -222,9 +245,18 @@ Follow [`tests/sensors/simulator-validation.md`](../../tests/sensors/simulator-v
 | Angle moves the wrong way | The IMU is rotated on the strap. Re-mount it per Stage 5. |
 | Arm slowly rotates while still | Heading drift. Press **Calibrate**, or send `b` over the serial port (sensors still) to redo the gyro bias. |
 | `hand ... not found` | GPIO10/11 wiring, SAO, or the pins clash on your board. |
+| PlatformIO says "You have not yet opened a PlatformIO project" | Open the `firmware\esp32` folder (where `platformio.ini` is), not the repository root. |
+| No `#` lines in the monitor | Normal: the monitor attaches after reset. Judge by the data lines (Stage 2). |
+| LED turns blue after closing the monitor | The board rebooted and is recalibrating. Keep it still about 3 s; it returns to green. |
+| `Calibration failed: upper-arm IMU chip must face away` while IMUs lie flat | Expected off the body; hold the IMUs in the neutral layout (Stage 5). |
 
 ## Results log
 
 | Date | Tester | Stage | Result | Notes |
 | --- | --- | --- | --- | --- |
+| 2026-12-16 | team member | 1 | Pass | Scanner found `0x68` and `0x69` on bus 0. |
+| 2026-12-16 | team member | 2 | Pass | 3 IMUs streaming at 50 Hz, spare slot `null`; `#` start-up lines missed (monitor attached late), data used as proof. |
+| 2026-12-16 | team member | 3 | Done | ESP32 on `COM4`. |
+| 2026-12-16 | team member | 4 | Pass | Server and sensor source connected; calibrated after retries (IMUs were flat on the table). |
+| 2026-12-16 | team member | 5 | Pass | Forearm direction was reversed; fixed by turning the IMU 180° so X points toward the hand. Stage 6 onward not started. |
 | | | | | |
