@@ -93,7 +93,7 @@ Do this on the breadboard with the IMUs lying on the table, **not** strapped on.
 3. Plug in USB. In PlatformIO choose **i2c-scanner → Upload**, then **Monitor** (115200).
 4. The scanner reads bus 0 only.
 
-- [ ] **Pass:** it reports exactly two devices, `0x68` and `0x69`.
+- [x] **Pass:** it reports exactly two devices, `0x68` and `0x69`.
 - If one is missing: re-seat the wire, check SAO and CS, and re-check the solder joints. A single missing device usually means SAO or SDA/SCL on that board.
 
 Close the Serial Monitor (Ctrl+C) before the next stage: only one program can use the COM port.
@@ -105,10 +105,10 @@ Close the Serial Monitor (Ctrl+C) before the next stage: only one program can us
 3. Open **Monitor** (115200). Keep the board still for 2 s after reset. The LED is **blue** while calibrating the gyros and **green** when streaming. Red means no IMU found.
 4. Read the `#` lines at start-up.
 
-- [ ] **Pass 1:** you see `BMI160 upper arm at 0x68 ready`, `forearm at 0x69 ready` and `hand at 0x68 ready`.
-- [ ] **Pass 2:** one `{"t":…}` line about every 20 ms (50 Hz), with a 6-number array for slots 0, 1 and 2 (`null` for unused slots).
-- [ ] **Pass 3 (stationary):** for each IMU the accelerometer magnitude `sqrt(ax²+ay²+az²)` is about **1.0 g** (0.97 to 1.03) and the gyro values are within about ±0.5°/s.
-- [ ] **Pass 4 (motion):** tilt one IMU 90° and the gravity reading moves to another axis. Pick one IMU up and turn it: only its gyro numbers change.
+- [x] **Pass 1:** you see `BMI160 upper arm at 0x68 ready`, `forearm at 0x69 ready` and `hand at 0x68 ready`.
+- [x] **Pass 2:** one `{"t":…}` line about every 20 ms (50 Hz), with a 6-number array for slots 0, 1 and 2 (`null` for unused slots).
+- [x] **Pass 3 (stationary):** for each IMU the accelerometer magnitude `sqrt(ax²+ay²+az²)` is about **1.0 g** (0.97 to 1.03) and the gyro values are within about ±0.5°/s.
+- [x] **Pass 4 (motion):** tilt one IMU 90° and the gravity reading moves to another axis. Pick one IMU up and turn it: only its gyro numbers change.
 - If the hand IMU is `not found` but the other two work, suspect GPIO10/11. Try other free pins (not 0, 3, 19, 20, 35–37, 43–46, 48) in `board_config.h`, re-flash and repeat.
 - If the first IMU on bus 1 shows `not found` only after a while, shorten that cable.
 
@@ -139,7 +139,7 @@ It prints the addresses to open. If a phone or second laptop cannot connect, all
 ```
 Use `--side left` for the left arm, and drop `--hand-imu 2` if the hand IMU is not fitted. Never put a person's name in `--session`.
 
-- [ ] **Pass:** Terminal B prints a countdown, and the therapist view shows source "sensors" as live.
+- [x] **Pass:** Terminal B prints a countdown, and the therapist view shows source "sensors" as live.
 - If it says `No data from the ESP32`: close the Serial Monitor, check the COM number, press **RST**.
 
 ## Stage 5: Static orientation check (off the body)
@@ -157,7 +157,7 @@ Mounting rules (these must match the code):
 1. Hold the three IMUs together in the neutral pose layout: upper arm hanging, forearm horizontal and forward, hand straight.
 2. Let the source calibrate (Stage 6). Then tilt the "forearm" IMU up and down.
 
-- [ ] **Pass:** the model's elbow follows the tilt in the correct direction.
+- [x] **Pass:** the model's elbow follows the tilt in the correct direction.
 - If an angle moves the wrong way, the IMU is mounted rotated: fix the mounting (do not change the code first).
 
 ## Stage 6: Strap on and calibrate
