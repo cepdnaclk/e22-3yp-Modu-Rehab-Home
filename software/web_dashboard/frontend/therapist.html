@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ModuRehab — Therapist view</title>
+  <link rel="icon" href="img/modurehab-icon.svg">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
+  </script>
+</head>
+<body>
+  <div class="therapist">
+    <header class="topbar">
+      <a class="brand" href="./"><img src="img/modurehab-icon.svg" alt=""> ModuRehab <small>Therapist</small></a>
+      <span class="spacer"></span>
+      <span class="pill" id="viewers-pill">0 viewers</span>
+      <span class="pill" id="conn-pill"><span class="dot"></span><span>Connecting</span></span>
+    </header>
+
+    <div class="t-main">
+      <div class="t-left">
+        <section class="viewport" id="viewport">
+          <div class="view-buttons" id="views">
+            <button class="btn small" data-view="three_quarter">3/4</button>
+            <button class="btn small" data-view="front">Front</button>
+            <button class="btn small" data-view="side">Side</button>
+            <button class="btn small" data-view="behind">Behind</button>
+            <button class="btn small" data-view="top">Top</button>
+          </div>
+          <div class="legend" id="legend"></div>
+          <div class="banner" id="banner"></div>
+        </section>
+
+        <section class="card chart-card">
+          <div class="chart-head"><h2>Joint angles</h2><span id="chart-chips"></span></div>
+          <canvas id="angle-chart"></canvas>
+        </section>
+
+        <section class="card chart-card">
+          <div class="chart-head"><h2>Signals</h2>
+            <span class="muted">EMG (mV at GPIO1) — appears when the sensor source is running</span></div>
+          <canvas id="signal-chart"></canvas>
+        </section>
+      </div>
+
+      <aside class="t-right">
+        <section class="card">
+          <h2>Sources</h2>
+          <div class="row">
+            <label for="primary-select">Main arm</label>
+            <select id="primary-select"><option value="">Automatic (sensors › camera › replay › demo)</option></select>
+          </div>
+          <div class="row">
+            <label class="chip"><input type="checkbox" id="ghosts" checked> Show other sources as ghost arms</label>
+          </div>
+          <div id="source-list" class="muted">No source connected.</div>
+          <div class="row" style="margin-top:8px">
+            <button class="btn teal" id="calibrate">Calibrate all sources</button>
+          </div>
+          <div class="muted">Calibration pose: upper arm relaxed at the side, elbow bent 90°, forearm forward, thumb up, wrist straight.</div>
+        </section>
+
+        <section class="card">
+          <h2>Live angles <span class="muted" id="live-source"></span></h2>
+          <table class="joints" id="joint-table"></table>
+        </section>
+
+        <section class="card">
+          <h2>Exercise</h2>
+          <div class="row">
+            <select id="preset"></select>
+          </div>
+          <div class="row">
+            <label>Joint</label><select id="ex-joint"></select>
+          </div>
+          <div class="row">
+            <label>Start below</label><input type="number" id="ex-low" step="5">
+            <label>Target above</label><input type="number" id="ex-high" step="5">
+          </div>
+          <div class="row">
+            <label>Repetitions</label><input type="number" id="ex-reps" min="1" max="500">
+            <button class="btn primary" id="ex-send">Send to patient</button>
+          </div>
+          <div class="stat"><span>Repetitions</span><b id="rep-count">0</b></div>
+          <div class="stat"><span>Range reached (min → max)</span><b id="rom">—</b></div>
+          <div class="row" style="margin-top:6px"><button class="btn small" id="reset-reps">Reset count</button></div>
+        </section>
+
+        <section class="card">
+          <h2>Recordings</h2>
+          <div class="muted" style="margin-bottom:6px">Every source connection is saved on the server as a .jsonl file.</div>
+          <div class="row">
+            <label>Speed</label>
+            <select id="replay-speed"><option>0.5</option><option selected>1</option><option>2</option></select>
+            <label class="chip"><input type="checkbox" id="replay-loop"> Loop</label>
+            <button class="btn small" id="replay-stop">Stop replay</button>
+            <button class="btn small" id="rec-refresh">Refresh</button>
+          </div>
+          <div class="rec-list" id="rec-list"></div>
+        </section>
+      </aside>
+    </div>
+  </div>
+  <script type="module" src="js/therapist.js"></script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-﻿<div align="center">
+<div align="center">
   <img src="docs/assets/images/modurehab-icon.svg" alt="ModuRehab Home — modular arm and sensing icon" width="128" height="128">
   <h1>ModuRehab Home</h1>
   <p><strong>Measure movement. Understand progress.</strong></p>
@@ -23,10 +23,11 @@
   </p>
 </div>
 
-> **Prototype status:** the repository structure, PlatformIO configuration, and
-> basic ESP32 Serial sketch are prepared. The sketch was compiled during initial
-> setup; physical upload and hardware operation remain unconfirmed. Sensing,
-> rehabilitation applications, and AI/ML are planned, not working features.
+> **Prototype status:** the ESP32-S3 board, BMI160, HX711 and EMG have each been
+> bench tested individually. A **3D motion simulator** works with a webcam today
+> and has a ready sensor mode for when the wearable wiring is complete (see
+> [motion simulator](docs/design/motion-simulator.md)). Clinical use, ML
+> assessment and the AI assistant are planned, not working features.
 
 ---
 
@@ -68,11 +69,11 @@ is a future possibility only, subject to independent safety validation.
 
 ## ✨ Key features
 
-**All rehabilitation capabilities below are proposed.** Only the basic Serial
-firmware and repository foundation exist today.
+Capabilities are proposed unless marked as implemented.
 
 | Feature group | Intended capability |
 | --- | --- |
+| **Live 3D motion simulator** *(implemented, camera mode)* | Patient and therapist watch the arm and wrist move in 3D in real time, from a webcam now and from the wearable sensors after wiring. |
 | **Motion tracking** | BMI160 inertial measurements and joint encoders for elbow/wrist movement analysis. |
 | **Muscle activity** | Surface EMG acquisition and signal-quality assessment. |
 | **Force measurement** | Calibrated load-cell measurements through HX711 acquisition. |
@@ -92,7 +93,7 @@ connections are proposed.
 ```mermaid
 flowchart TD
     Sensors["BMI160 IMUs · EMG · Load cells / HX711 · Encoders"]
-    Basic["ESP32: basic Serial firmware exists"]
+    Basic["ESP32-S3: motion-stream firmware + 3D motion simulator"]
     Acquisition["ESP32 sensor acquisition and transport"]
     Backend["Backend / API"]
     Processing["Calibration · Filtering · Synchronization"]
@@ -138,11 +139,11 @@ rehabilitation dashboard and backend.
 
 | Component | Proposed purpose | Current evidence |
 | --- | --- | --- |
-| **ESP32** | Coordinate acquisition, timestamps, and local device behavior. | Generic `esp32dev` configuration and basic Serial sketch; physical board not confirmed. |
-| **BMI160 IMUs** | Inertial motion tracking. | Planned; no driver integration. |
-| **Surface EMG sensors** | Muscle-activity acquisition. | Planned; no acquisition code. |
-| **Load cells + HX711** | Interaction-force measurement. | Planned; no acquisition code or calibration results. |
-| **Joint encoders** | Elbow and wrist movement measurement. | Included in the planned design; no integration code. |
+| **ESP32-S3 N16R8** | Coordinate acquisition, timestamps, and local device behavior. | Upload, USB serial, PSRAM and RGB LED verified ([board validation](docs/design/esp32-s3-board-validation.md)). Motion-stream firmware compiled; not yet run with both IMUs. |
+| **BMI160 IMUs** | Inertial motion tracking. | One unit bench tested at `0x68` ([report](docs/design/bmi160-esp32-test-report.md)); reusable driver in `firmware/esp32/lib/bmi160/`. |
+| **Surface EMG sensors** | Muscle-activity acquisition. | MD0437 flex response recorded ([report](docs/design/emg-esp32-test-report.md)). |
+| **Load cells + HX711** | Interaction-force measurement. | Raw counts received ([report](docs/design/hx711-esp32-test-report.md)); known-weight calibration pending. |
+| **Joint encoders** | Elbow and wrist movement measurement. | Supported by the firmware and sensor source; encoder type and pins not chosen. |
 | **Modular attachments** | Adapt mechanical setup to exercise scenarios. | Design planning; no completed CAD, schematic, or PCB artifacts. |
 
 Sensor quantities, exact pin mappings, operating ratings, and mechanical limits
@@ -153,10 +154,10 @@ configuration declarations belong in `firmware/esp32/include/`.
 
 | Component | Planned role | Status |
 | --- | --- | --- |
-| ESP32 firmware | Acquisition, synchronization support, local behavior, and transport. | Serial-only sketch implemented. |
-| Data processing | Calibration, filtering, synchronized features, and offline analysis. | Placeholder directory. |
-| Backend | Device ingestion, session management, storage integration, and APIs. | Structure and README only. |
-| Web dashboard | Exercise setup, visualization, and progress monitoring. | Structure and README only. |
+| ESP32 firmware | Acquisition, synchronization support, local behavior, and transport. | Motion-stream firmware (IMUs, encoders, EMG, HX711 at 50 Hz over USB) plus bench diagnostics. |
+| Data processing | Calibration, filtering, synchronized features, and offline analysis. | Motion pipeline: camera and sensor joint angles, Madgwick fusion, smoothing, calibration, recording comparison. |
+| Backend | Device ingestion, session management, storage integration, and APIs. | Local-network motion relay server with recording and replay; no accounts or database yet. |
+| Web dashboard | Exercise setup, visualization, and progress monitoring. | Patient and therapist simulator pages with live 3D arm, charts, exercise setup and repetitions. |
 | Machine learning | Train, evaluate, and integrate movement-quality models. | Placeholder directory; no trained models. |
 | AI assistant | Explain authorized summaries and assist users/therapists. | Placeholder directory; no integration. |
 
@@ -183,19 +184,19 @@ e22-3yp-Modu-Rehab-Home/
 ├── firmware/
 │   └── esp32/
 │       ├── platformio.ini
-│       ├── src/main.cpp
-│       ├── include/
-│       ├── lib/
-│       └── test/
+│       ├── src/main.cpp            # motion-stream firmware
+│       ├── include/board_config.h  # pin and address map
+│       ├── lib/bmi160/             # BMI160 driver
+│       └── test/                   # bench diagnostics and I2C scanner
 ├── software/
 │   ├── web_dashboard/
 │   │   ├── README.md
-│   │   └── frontend/
+│   │   └── frontend/               # patient / therapist simulator pages
 │   ├── backend/
 │   │   ├── README.md
-│   │   ├── app/
+│   │   ├── app/                    # motion relay server
 │   │   └── tests/
-│   ├── data_processing/
+│   ├── data_processing/            # modurehab_motion pipeline + tests
 │   ├── ml/
 │   └── ai_assistant/
 ├── hardware/
@@ -240,8 +241,9 @@ e22-3yp-Modu-Rehab-Home/
 | --- | --- | --- |
 | Foundation | Repository organization, PlatformIO configuration, Serial sketch, initial architecture documentation, and SVG identity. | **Prepared**; sketch compiled during setup. |
 | Design planning | Refine system interfaces, mechanical attachments, and electronics. | **Ongoing planning**; no completed hardware artifacts. |
-| Board verification | Confirm physical ESP32 model, upload, and verify Serial behavior. | **Pending**. |
-| Individual sensing | One BMI160 → multiple IMUs → load cell/HX711 → encoders → EMG. | **Planned**. |
+| Board verification | Confirm physical ESP32 model, upload, and verify Serial behavior. | **Done** for the ESP32-S3 N16R8. |
+| Individual sensing | One BMI160 → multiple IMUs → load cell/HX711 → encoders → EMG. | **In progress**: BMI160, HX711 and EMG bench tested individually. |
+| Motion simulator | Live 3D arm for patient and therapist: camera mode first, then sensor mode. | **Camera mode working**; sensor mode implemented and tested with simulated hardware, awaiting wiring. |
 | Measurement pipeline | Calibration, synchronization, filtering, and reference comparisons. | **Planned**. |
 | Rehabilitation application | Backend, session storage, dashboard, and offline behavior. | **Planned**. |
 | Assessment and assistance | Rule-based baseline → Decision Tree → Random Forest comparison; bounded AI explanations. | **Planned**. |
@@ -276,7 +278,7 @@ independent safety mechanisms.
 | R.G.S.T.Weerasekara | E/22/419 | [e22419@eng.pdn.ac.lk](mailto:e22419@eng.pdn.ac.lk) |
 | K.H.D.M.Bimsara | E/22/052 | [e22052@eng.pdn.ac.lk](mailto:e22052@eng.pdn.ac.lk) |
 | M.M.T.Cooray | E/22/058 | [e22058@eng.pdn.ac.lk](mailto:e22058@eng.pdn.ac.lk) |
-| S.I.Gunawardhana | E/22/127 | [e22127@eng.pdn.ac.lk](mailto:e22058@eng.pdn.ac.lk) |
+| S.I.Gunawardhana | E/22/127 | [e22127@eng.pdn.ac.lk](mailto:e22127@eng.pdn.ac.lk) |
 
 Names are preserved from existing project documentation. Supervisor details and
 individual roles have not been confirmed. `docs/data/index.json` still contains
@@ -296,24 +298,19 @@ template entries and has not been synchronized.
 3. Open a PlatformIO terminal. Compilation needs no physical board; upload and
    Serial monitoring need a compatible ESP32 and a USB **data** cable.
 
-The [current configuration](firmware/esp32/platformio.ini) is:
-
-```ini
-[env:esp32dev]
-platform = espressif32
-board = esp32dev
-framework = arduino
-monitor_speed = 115200
-```
+The [configuration](firmware/esp32/platformio.ini) targets the ESP32-S3 N16R8.
+The default environment `esp32-s3-n16r8` builds the motion-stream firmware.
+`i2c-scanner`, `bmi160-diagnostic`, `hx711-diagnostic` and `emg-adc-diagnostic`
+build the bench diagnostics.
 
 From `firmware/esp32/`, build without uploading:
 
 ```sh
-pio run --environment esp32dev
+pio run --environment esp32-s3-n16r8
 ```
 
-The first build may download the required Arduino framework and toolchain. No
-sensor libraries are currently declared. `.pio/` build output is ignored by Git.
+The first build may download the required Arduino framework and toolchain.
+`.pio/` build output is ignored by Git.
 
 <details>
 <summary><strong>Windows: if PowerShell cannot find pio</strong></summary>
@@ -331,8 +328,7 @@ The same executable accepts the remaining PlatformIO arguments below.
 <details>
 <summary><strong>Upload and Serial Monitor — only after confirming the board</strong></summary>
 
-`esp32dev` is a temporary generic configuration. Confirm the actual physical
-board model and its compatibility, then identify its port:
+Identify the board's port:
 
 ```sh
 pio device list
@@ -341,24 +337,35 @@ pio device list
 Replace `COM_PORT` with the actual Windows COM port or device path on another OS:
 
 ```sh
-pio run --environment esp32dev --target upload --upload-port COM_PORT
-pio device monitor --environment esp32dev --port COM_PORT --baud 115200
+pio run --environment esp32-s3-n16r8 --target upload --upload-port COM_PORT
+pio device monitor --environment esp32-s3-n16r8 --port COM_PORT --baud 115200
 ```
 
-The current sketch prints `ModuRehab ESP32 Starting` at startup and
-`ESP32 is working!` every second. The startup line may be missed if the monitor
-opens later. Exit with `Ctrl+C`; close the monitor before uploading if it holds
-the port. These commands are instructions, not confirmation of a hardware test.
+The motion-stream firmware prints `#` status lines, then one JSON line every
+20 ms. Exit with `Ctrl+C`; close the monitor before uploading, or before
+starting the simulator's sensor source, because only one program can use the port.
 
 </details>
 
-### Application software
+### Motion simulator
 
-The [dashboard](software/web_dashboard/README.md) and
-[backend](software/backend/README.md) have directory structures and READMEs only.
-Frontend/backend frameworks, database technology, and dependencies remain
-undecided. There are no application run scripts, API endpoints, or ML setup
-commands to run yet.
+One-time setup from the repository root:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install -r software\backend\requirements.txt -r software\data_processing\requirements.txt
+```
+
+Then, in two terminals:
+
+```powershell
+cd software\backend;          ..\..\.venv\Scripts\python -m app
+cd software\data_processing;  ..\..\.venv\Scripts\python -m modurehab_motion.sources.camera --preview
+```
+
+Open `http://localhost:8000/` and choose the patient or therapist view. The
+[motion simulator guide](docs/design/motion-simulator.md) covers calibration,
+sensor mode, testing and troubleshooting.
 
 <details>
 <summary><strong>Contributor workflow, conventions, and testing</strong></summary>
@@ -403,8 +410,10 @@ against known loads and EMG for signal quality. Evaluate ML against rule-based
 baselines on held-out data. Later system tests should cover timing, missing data,
 connectivity failures, and independent protections.
 
-No automated sensor, backend, or integrated system test suite exists yet. Report
-the checks performed and their limits. Never commit build output, virtual
+Automated tests cover the motion pipeline (`software/data_processing/tests`),
+the relay server (`software/backend/tests`) and the full simulator
+(`tests/system`); run them with `.venv\Scripts\python -m pytest <folder>`.
+Report the checks performed and their limits. Never commit build output, virtual
 environments, temporary files, secrets, or private rehabilitation data.
 
 </details>

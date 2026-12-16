@@ -7,10 +7,28 @@ namespace modurehab::board {
 // Verified on the physical YD-style ESP32-S3 N16R8 board.
 inline constexpr uint8_t kRgbLedPin = 48;
 
-// Selected for the shared sensor I2C bus. Electrical communication will be
-// verified when the first soldered I2C module is available.
+// Shared sensor I2C bus. A BMI160 at 0x68 was detected and read on this bus.
 inline constexpr uint8_t kI2cSdaPin = 8;
 inline constexpr uint8_t kI2cSclPin = 9;
 inline constexpr uint32_t kI2cFrequencyHz = 100000;
+
+// Motion IMUs on the shared I2C bus (BMI160 SA0 pin selects the address).
+inline constexpr uint8_t kImuUpperArmAddress = 0x68;  // SA0 -> GND (bench tested)
+inline constexpr uint8_t kImuForearmAddress = 0x69;   // SA0 -> 3V3
+
+// HX711 load-cell amplifier, as wired in the HX711 bench test.
+inline constexpr uint8_t kHx711DataPin = 4;
+inline constexpr uint8_t kHx711ClockPin = 5;
+
+// MD0437 EMG output through the 10 kOhm / 10 kOhm divider, as in the EMG test.
+inline constexpr uint8_t kEmgPin = 1;
+
+// Quadrature joint encoders: -1 = not assigned yet. Assign once the encoder
+// type, supply voltage and pull-ups are confirmed (avoid GPIO 0, 3, 19, 20,
+// 35-37, 43-46 and 48; see docs/design/esp32-s3-board-validation.md).
+inline constexpr int8_t kElbowEncoderPinA = -1;
+inline constexpr int8_t kElbowEncoderPinB = -1;
+inline constexpr int8_t kWristEncoderPinA = -1;
+inline constexpr int8_t kWristEncoderPinB = -1;
 
 }  // namespace modurehab::board

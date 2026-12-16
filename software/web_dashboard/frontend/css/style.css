@@ -1,0 +1,137 @@
+:root {
+  --blue: #2463c5;
+  --teal: #0c9488;
+  --ink: #16202c;
+  --muted: #627080;
+  --line: #e1e7ee;
+  --bg: #f3f6f9;
+  --card: #ffffff;
+  --warn: #c2410c;
+  --ok: #15803d;
+  --radius: 14px;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  color: var(--ink);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); }
+button, select, input { font: inherit; }
+
+.topbar {
+  display: flex; align-items: center; gap: 14px; padding: 10px 18px;
+  background: var(--card); border-bottom: 1px solid var(--line);
+}
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; text-decoration: none; color: var(--ink); }
+.brand img { width: 30px; height: 30px; }
+.brand small { font-weight: 500; color: var(--muted); }
+.spacer { flex: 1; }
+
+.pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
+  background: #eef2f6; color: var(--muted); font-size: 13px; white-space: nowrap;
+}
+.pill .dot { width: 8px; height: 8px; border-radius: 50%; background: #9aa4b2; }
+.pill.on .dot { background: var(--ok); }
+.pill.off .dot { background: var(--warn); }
+
+.btn {
+  border: 1px solid var(--line); background: var(--card); color: var(--ink);
+  padding: 7px 14px; border-radius: 10px; cursor: pointer;
+}
+.btn:hover { border-color: #b8c3d0; }
+.btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+.btn.teal { background: var(--teal); border-color: var(--teal); color: #fff; }
+.btn.small { padding: 4px 10px; font-size: 13px; }
+.btn:disabled { opacity: 0.5; cursor: default; }
+
+.view-buttons { position: absolute; top: 12px; left: 12px; display: flex; gap: 6px; flex-wrap: wrap; }
+.view-buttons .btn { background: rgba(255,255,255,0.85); backdrop-filter: blur(4px); }
+.view-buttons .btn.active { border-color: var(--blue); color: var(--blue); }
+
+.viewport { position: relative; min-height: 0; overflow: hidden;
+  background: radial-gradient(ellipse at 50% 30%, #ffffff 0%, #e8eef4 70%); }
+.viewport canvas { display: block; width: 100%; height: 100%; }
+
+.banner {
+  position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%);
+  background: rgba(22, 32, 44, 0.86); color: #fff; padding: 10px 18px; border-radius: 12px;
+  font-size: 16px; max-width: 90%; text-align: center; pointer-events: none;
+}
+.banner:empty { display: none; }
+
+.legend { position: absolute; top: 12px; right: 12px; display: flex; flex-direction: column; gap: 4px; }
+.legend .pill { background: rgba(255,255,255,0.88); }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+.card h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 0 0 10px; }
+
+/* ---------- landing ---------- */
+.landing { max-width: 880px; margin: 0 auto; padding: 48px 20px; }
+.landing h1 { font-size: 34px; margin: 18px 0 6px; }
+.landing p.lead { color: var(--muted); font-size: 17px; margin-top: 0; }
+.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 28px; }
+.choice { display: block; text-decoration: none; color: inherit; padding: 22px; border-radius: var(--radius);
+  background: var(--card); border: 1px solid var(--line); transition: transform .12s, box-shadow .12s; }
+.choice:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(20,40,70,.08); }
+.choice h3 { margin: 0 0 6px; color: var(--blue); }
+.choice p { margin: 0; color: var(--muted); }
+.note { margin-top: 28px; font-size: 14px; color: var(--muted); line-height: 1.5; }
+code { background: #e9eef4; padding: 1px 5px; border-radius: 5px; font-size: 90%; }
+
+/* ---------- patient ---------- */
+.patient { display: grid; grid-template-rows: auto 1fr auto; height: 100vh; }
+.patient .viewport { height: 100%; }
+.patient-panel { display: grid; grid-template-columns: 220px 1fr 220px; gap: 16px; align-items: center;
+  padding: 14px 20px; background: var(--card); border-top: 1px solid var(--line); }
+.reps-big { text-align: center; }
+.reps-big .count { font-size: 56px; font-weight: 800; line-height: 1; color: var(--blue); }
+.reps-big .of { color: var(--muted); }
+.gauge-wrap .label { display: flex; justify-content: space-between; color: var(--muted); font-size: 14px; margin-bottom: 6px; }
+.gauge { position: relative; height: 30px; border-radius: 15px; background: #eef2f6; overflow: hidden; }
+.gauge .band { position: absolute; top: 0; bottom: 0; background: rgba(12,148,136,.22); border-left: 2px dashed var(--teal); border-right: 2px dashed var(--teal); }
+.gauge .marker { position: absolute; top: 3px; width: 24px; height: 24px; margin-left: -12px; border-radius: 50%;
+  background: var(--blue); box-shadow: 0 2px 6px rgba(0,0,0,.25); transition: left .08s linear; }
+.hint { text-align: center; font-size: 22px; font-weight: 600; margin-top: 10px; }
+.angle-big { text-align: center; }
+.angle-big .value { font-size: 44px; font-weight: 700; }
+.angle-big .name { color: var(--muted); }
+.done { color: var(--ok); }
+
+/* ---------- therapist ---------- */
+.therapist { display: grid; grid-template-rows: auto 1fr; height: 100vh; }
+.t-main { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 14px; padding: 14px; min-height: 0; }
+.t-left { display: grid; grid-template-rows: minmax(260px, 1fr) 210px 150px; gap: 14px; min-height: 0; }
+.t-left .viewport { border-radius: var(--radius); border: 1px solid var(--line); }
+.t-right { display: flex; flex-direction: column; gap: 14px; overflow-y: auto; min-height: 0; padding-right: 2px; }
+.chart-card { display: grid; grid-template-rows: auto 1fr; min-height: 0; }
+.chart-card canvas { width: 100%; height: 100%; min-height: 0; }
+.chart-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+.chart-head h2 { margin: 0; }
+.chip { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; padding: 2px 8px; border-radius: 999px;
+  border: 1px solid var(--line); cursor: pointer; user-select: none; }
+.chip input { margin: 0; }
+.chip .swatch { width: 10px; height: 10px; border-radius: 3px; }
+
+table.joints { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.joints td { padding: 5px 2px; border-bottom: 1px solid #f0f3f6; }
+table.joints td.v { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; width: 58px; }
+.qbar { width: 70px; height: 6px; border-radius: 3px; background: #eef2f6; overflow: hidden; }
+.qbar span { display: block; height: 100%; background: var(--ok); }
+.qbar span.low { background: var(--warn); }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.row label { font-size: 13px; color: var(--muted); }
+.row input[type=number] { width: 70px; padding: 5px 6px; border: 1px solid var(--line); border-radius: 8px; }
+.row select { padding: 5px 6px; border: 1px solid var(--line); border-radius: 8px; max-width: 100%; }
+.stat { display: flex; justify-content: space-between; font-size: 14px; padding: 3px 0; }
+.stat b { font-variant-numeric: tabular-nums; }
+.rec-list { max-height: 180px; overflow-y: auto; font-size: 13px; }
+.rec-item { display: flex; align-items: center; gap: 6px; padding: 5px 0; border-bottom: 1px solid #f0f3f6; }
+.rec-item span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.muted { color: var(--muted); font-size: 13px; }
+
+@media (max-width: 900px) {
+  .t-main { grid-template-columns: 1fr; }
+  .therapist { height: auto; }
+  .t-left { grid-template-rows: 380px 200px 140px; }
+  .patient-panel { grid-template-columns: 1fr; text-align: center; }
+}

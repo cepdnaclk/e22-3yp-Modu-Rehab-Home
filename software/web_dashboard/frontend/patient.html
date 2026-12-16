@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ModuRehab — Patient view</title>
+  <link rel="icon" href="img/modurehab-icon.svg">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
+  </script>
+</head>
+<body>
+  <div class="patient">
+    <header class="topbar">
+      <a class="brand" href="./"><img src="img/modurehab-icon.svg" alt=""> ModuRehab <small>Patient</small></a>
+      <span class="spacer"></span>
+      <span class="pill" id="source-pill"><span class="dot"></span><span>—</span></span>
+      <span class="pill" id="conn-pill"><span class="dot"></span><span>Connecting</span></span>
+      <button class="btn small" id="calibrate">Calibrate</button>
+    </header>
+
+    <section class="viewport" id="viewport">
+      <div class="view-buttons" id="views">
+        <button class="btn small" data-view="behind">Behind</button>
+        <button class="btn small" data-view="front">Front</button>
+        <button class="btn small" data-view="side">Side</button>
+        <button class="btn small" data-view="three_quarter">3/4</button>
+      </div>
+      <div class="banner" id="banner"></div>
+    </section>
+
+    <footer class="patient-panel">
+      <div class="reps-big">
+        <div class="count" id="rep-count">0</div>
+        <div class="of" id="rep-target">repetitions</div>
+      </div>
+      <div class="gauge-wrap">
+        <div class="label"><span id="exercise-name">No exercise selected</span><span id="range-label"></span></div>
+        <div class="gauge"><div class="band" id="gauge-band"></div><div class="marker" id="gauge-marker"></div></div>
+        <div class="hint" id="hint">Waiting…</div>
+      </div>
+      <div class="angle-big">
+        <div class="value" id="angle-value">—</div>
+        <div class="name" id="angle-name"></div>
+      </div>
+    </footer>
+  </div>
+  <script type="module" src="js/patient.js"></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+# Pose sources and motion math (software/data_processing)
+numpy>=2.0
+opencv-python>=4.10
+mediapipe>=0.10.30
+websockets>=13
+pyserial>=3.5
+pytest>=8
