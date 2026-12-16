@@ -3,7 +3,7 @@
 Every session starts with the person holding the neutral pose (upper arm at
 the side, elbow at 90 degrees, forearm forward, thumb up, wrist straight).
 Whatever the source measures during that hold is treated as the known neutral
-angles, which removes camera-angle, body-shape and strap-placement offsets.
+angles, which removes body-shape and strap-placement offsets.
 """
 
 from __future__ import annotations

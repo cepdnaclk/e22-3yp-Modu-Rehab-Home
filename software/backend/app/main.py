@@ -59,7 +59,7 @@ def create_app(
     # ---- pose sources ---------------------------------------------------
 
     @app.websocket("/ws/publish")
-    async def publish(ws: WebSocket, source: str = "camera"):
+    async def publish(ws: WebSocket, source: str = "sensors"):
         if source not in SOURCES:
             await ws.close(code=1008)
             return

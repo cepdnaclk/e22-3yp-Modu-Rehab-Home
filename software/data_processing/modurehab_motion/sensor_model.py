@@ -6,6 +6,9 @@ Sensor layout (see docs/design/motion-protocol.md):
         chip side (Z axis) facing away from the body.
     IMU 1 (BMI160 0x69) on the forearm: X axis pointing toward the hand
         (any rotation around the forearm is fine).
+    IMU 2 (optional, second I2C bus, 0x68) on the back of the hand: X axis
+        pointing toward the fingers, chip facing away from the palm. It gives
+        wrist flexion and deviation relative to the forearm IMU.
     Encoder 0 on the elbow, encoder 1 on the wrist (optional).
 
 Each IMU's orientation comes from its own Madgwick filter. Each filter starts
@@ -19,7 +22,7 @@ forearm forward, thumb up) therefore works out, separately for each IMU:
     * the palm normal in the forearm sensor's frame,
     * the encoder zero counts.
 Every vector is then expressed in one body frame (x = right, y = forward,
-z = up) and the same angle functions as the camera source produce the joints.
+z = up) and the same angle functions in angles.py produce the joints.
 
 Without a magnetometer each IMU's heading slowly drifts on its own, which
 slowly corrupts the angles that depend on heading. Recalibrate every few
@@ -59,6 +62,7 @@ class SensorCalibration:
     upper: SegmentCalibration | None
     forearm: SegmentCalibration | None
     encoder_zero: list[float | None] = field(default_factory=lambda: [None, None])
+    hand: SegmentCalibration | None = None
 
 
 class CalibrationFailed(RuntimeError):
@@ -88,15 +92,16 @@ class SensorJointEstimator:
         side: str = "right",
         upper_imu: int | None = 0,
         forearm_imu: int | None = 1,
+        hand_imu: int | None = None,
         elbow_encoder: EncoderConfig | None = None,
         wrist_encoder: EncoderConfig | None = None,
         beta: float = 0.1,
     ):
         self.side = side
-        self.imu_index = {"upper": upper_imu, "forearm": forearm_imu}
+        self.imu_index = {"upper": upper_imu, "forearm": forearm_imu, "hand": hand_imu}
         self.encoders = [elbow_encoder, wrist_encoder]
-        self.filters = {"upper": MadgwickIMU(beta), "forearm": MadgwickIMU(beta)}
-        self.orientation: dict[str, np.ndarray | None] = {"upper": None, "forearm": None}
+        self.filters = {name: MadgwickIMU(beta) for name in self.imu_index}
+        self.orientation: dict[str, np.ndarray | None] = {name: None for name in self.imu_index}
         self.encoder_counts: list[float | None] = [None, None]
         self.calibration: SensorCalibration | None = None
         self._last_t_ms: int | None = None
@@ -128,8 +133,7 @@ class SensorJointEstimator:
     def snapshot(self) -> dict:
         """State captured for each calibration sample."""
         return {
-            "upper": None if self.orientation["upper"] is None else self.orientation["upper"].copy(),
-            "forearm": None if self.orientation["forearm"] is None else self.orientation["forearm"].copy(),
+            **{name: None if q is None else q.copy() for name, q in self.orientation.items()},
             "enc": list(self.encoder_counts),
         }
 
@@ -140,23 +144,33 @@ class SensorJointEstimator:
             raise CalibrationFailed("not enough sensor samples; is the ESP32 streaming?")
         fore_q = [s["forearm"] for s in samples if s["forearm"] is not None]
         upper_q = [s["upper"] for s in samples if s["upper"] is not None]
+        hand_q = [s["hand"] for s in samples if s.get("hand") is not None]
         if not fore_q and not upper_q:
             raise CalibrationFailed("no IMU data received")
 
         frame = angles.body_frame(BODY_RIGHT, WORLD_UP, self.side)
         lateral_sign = 1.0 if self.side == "right" else -1.0
-        upper = forearm = None
+        upper = forearm = hand = None
 
-        if fore_q:
-            pointing = _mean_unit([q_to_matrix(q) @ [1.0, 0, 0] for q in fore_q])
-            fwd = _horizontal(pointing, "forearm is not horizontal; bend the elbow to 90 degrees")
+        def pointing_segment(quats: list[np.ndarray], what: str) -> SegmentCalibration:
+            # Forearm and hand are both horizontal and pointing forward in the
+            # neutral pose, so they share this calibration.
+            pointing = _mean_unit([q_to_matrix(q) @ [1.0, 0, 0] for q in quats])
+            fwd = _horizontal(pointing, what)
             m = _world_to_body(fwd)
             medial = -lateral_sign * m[0]  # body's medial direction in this IMU's world
-            forearm = SegmentCalibration(
+            return SegmentCalibration(
                 world_to_body=m,
-                axis=_mean_unit([q_to_matrix(q).T @ fwd for q in fore_q]),
-                palm_normal=_mean_unit([q_to_matrix(q).T @ medial for q in fore_q]),
+                axis=_mean_unit([q_to_matrix(q).T @ fwd for q in quats]),
+                palm_normal=_mean_unit([q_to_matrix(q).T @ medial for q in quats]),
             )
+
+        if fore_q:
+            forearm = pointing_segment(
+                fore_q, "forearm is not horizontal; bend the elbow to 90 degrees")
+        if hand_q:
+            hand = pointing_segment(
+                hand_q, "hand is not horizontal; hold the neutral pose with a straight wrist")
 
         if upper_q:
             facing = _mean_unit([q_to_matrix(q) @ [0, 0, 1.0] for q in upper_q])
@@ -174,7 +188,7 @@ class SensorJointEstimator:
             counts = [s["enc"][i] for s in samples if s["enc"][i] is not None]
             zero.append(float(np.mean(counts)) if counts else None)
 
-        self.calibration = SensorCalibration(frame, upper, forearm, zero)
+        self.calibration = SensorCalibration(frame, upper, forearm, zero, hand)
         return self.calibration
 
     # ---- angles ----------------------------------------------------------
@@ -222,6 +236,16 @@ class SensorJointEstimator:
                 quality["forearm_rot"] = 0.85 if d_u is not None else 0.6
 
         wrist = self._encoder_angle(1, NEUTRAL_POSE["wrist_flex"])
+        q_h = self.orientation["hand"]
         if wrist is not None:
             joints["wrist_flex"], quality["wrist_flex"] = wrist, 1.0
+        if q_h is not None and cal.hand is not None and d_f is not None:
+            h = to_body(q_h, cal.hand, cal.hand.axis)
+            n_h = to_body(q_h, cal.hand, cal.hand.palm_normal)
+            a = angles.side_sign(self.side) * np.cross(h, n_h)
+            if np.linalg.norm(a) > 0.2:
+                flex, dev = angles.wrist_angles(d_f, h, angles.normalize(a), n_h)
+                if wrist is None:
+                    joints["wrist_flex"], quality["wrist_flex"] = flex, 0.75
+                joints["wrist_dev"], quality["wrist_dev"] = dev, 0.6  # heading drift affects this most
         return joints, quality

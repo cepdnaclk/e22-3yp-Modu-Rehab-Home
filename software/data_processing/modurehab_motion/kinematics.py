@@ -2,7 +2,7 @@
 
 This is the reverse of the angle calculations. It is used to
 
-* generate synthetic camera landmarks with known angles for the tests, and
+* generate known arm geometry for the angle round-trip tests, and
 * generate realistic IMU readings for the sensor-pipeline tests.
 
 The elbow always bends the forearm toward the chest's forward direction

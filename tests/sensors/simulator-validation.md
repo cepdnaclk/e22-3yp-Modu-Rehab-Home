@@ -10,7 +10,7 @@ Testing with patients needs institutional approval first.
 - the simulator running (see `docs/design/motion-simulator.md`);
 - the therapist view open, to read the live angles.
 
-## 1. Static accuracy (camera now, sensors later)
+## 1. Static accuracy (sensors)
 
 **Why:** this shows how many degrees each source is off at known angles.
 
@@ -33,8 +33,7 @@ Testing with patients needs institutional approval first.
 | Forearm rotation | 0° | | | |
 | Forearm rotation | 60° (supination) | | | |
 
-Report the setup with the results: camera model and position, lighting,
-distance, sleeve type, and sensor strap positions.
+Report the setup with the results: sensor strap positions and orientations, and the elapsed time since calibration.
 
 ## 2. Repeatability
 
@@ -45,7 +44,7 @@ this over 5 minutes to measure IMU heading drift.
 
 ## 3. Delay
 
-Put a phone showing a stopwatch with milliseconds next to the camera, and film
+Put a phone showing a stopwatch with milliseconds next to the sensor wearer, and film
 both the stopwatch and the therapist view with a second phone. Move the arm
 sharply and compare when the real arm and the 3D arm start moving. The target
 is under 150 ms. The therapist view also shows the source→server part of the
@@ -55,23 +54,19 @@ delay for each source.
 
 | Action | Expected |
 | --- | --- |
-| Walk out of the camera view | Banner "Camera cannot see you"; the arm freezes, never jumps. |
-| Hide the hand behind the body | Hand and wrist turn grey; the elbow still moves. |
+| Unplug one IMU | That joint turns grey; the other joints keep moving. |
 | Stop the source program | The arm greys out within 1.5 s; the source shows "disconnected". |
 | Stop the server | The pages show "Offline", then reconnect automatically when it restarts. |
 | Unplug the ESP32 USB | The sensor source reports "No data from the ESP32". |
-| Two people in view | The tracked arm stays on the person tracked first (MediaPipe tracks one pose). |
 
-## 5. Camera vs sensors (after wiring)
+## 5. Sensors vs a reference (optional)
 
-Run the camera source and the sensor source together, calibrate both in the
-same neutral pose, and perform 10 slow elbow curls and 10 forearm rotations.
-Then run:
+Record a session with the sensors, replay it, and compare the two recordings
+(or compare against another reference you trust):
 
 ```powershell
 cd software\data_processing
-..\..\.venv\Scripts\python -m modurehab_motion.compare <sensors>.jsonl <camera>.jsonl
+..\..\.venv\Scripts\python -m modurehab_motion.compare <sensors>.jsonl <replay>.jsonl
 ```
 
-Where the two sources disagree, the goniometer measurements from section 1
-decide which one is right.
+The goniometer measurements from section 1 decide which one is right.

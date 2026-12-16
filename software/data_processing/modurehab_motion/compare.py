@@ -1,4 +1,4 @@
-"""Compare two recordings of the same movement (e.g. camera vs sensors).
+"""Compare two recordings of the same movement (e.g. live sensors vs a replay).
 
 Both sources must have run at the same time on computers with synchronised
 clocks (normally the same computer). Each sample of the test recording is
@@ -6,7 +6,7 @@ paired with the nearest reference sample within --max-gap milliseconds.
 
 Run:
     python -m modurehab_motion.compare REFERENCE.jsonl TEST.jsonl
-    python -m modurehab_motion.compare session.jsonl --ref-source sensors --test-source camera
+    python -m modurehab_motion.compare session.jsonl --ref-source sensors --test-source replay
 """
 
 from __future__ import annotations

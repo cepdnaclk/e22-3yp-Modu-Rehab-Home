@@ -24,8 +24,7 @@
 </div>
 
 > **Prototype status:** the ESP32-S3 board, BMI160, HX711 and EMG have each been
-> bench tested individually. A **3D motion simulator** works with a webcam today
-> and has a ready sensor mode for when the wearable wiring is complete (see
+> bench tested individually. A **3D motion simulator** is driven by the wearable sensors (BMI160 IMUs) (see
 > [motion simulator](docs/design/motion-simulator.md)). Clinical use, ML
 > assessment and the AI assistant are planned, not working features.
 
@@ -73,7 +72,7 @@ Capabilities are proposed unless marked as implemented.
 
 | Feature group | Intended capability |
 | --- | --- |
-| **Live 3D motion simulator** *(implemented, camera mode)* | Patient and therapist watch the arm and wrist move in 3D in real time, from a webcam now and from the wearable sensors after wiring. |
+| **Live 3D motion simulator** *(implemented, sensor mode)* | Patient and therapist watch the arm and wrist move in 3D in real time, from the wearable IMU sensors. |
 | **Motion tracking** | BMI160 inertial measurements and joint encoders for elbow/wrist movement analysis. |
 | **Muscle activity** | Surface EMG acquisition and signal-quality assessment. |
 | **Force measurement** | Calibrated load-cell measurements through HX711 acquisition. |
@@ -155,7 +154,7 @@ configuration declarations belong in `firmware/esp32/include/`.
 | Component | Planned role | Status |
 | --- | --- | --- |
 | ESP32 firmware | Acquisition, synchronization support, local behavior, and transport. | Motion-stream firmware (IMUs, encoders, EMG, HX711 at 50 Hz over USB) plus bench diagnostics. |
-| Data processing | Calibration, filtering, synchronized features, and offline analysis. | Motion pipeline: camera and sensor joint angles, Madgwick fusion, smoothing, calibration, recording comparison. |
+| Data processing | Calibration, filtering, synchronized features, and offline analysis. | Motion pipeline: sensor joint angles, Madgwick fusion, smoothing, calibration, recording comparison. |
 | Backend | Device ingestion, session management, storage integration, and APIs. | Local-network motion relay server with recording and replay; no accounts or database yet. |
 | Web dashboard | Exercise setup, visualization, and progress monitoring. | Patient and therapist simulator pages with live 3D arm, charts, exercise setup and repetitions. |
 | Machine learning | Train, evaluate, and integrate movement-quality models. | Placeholder directory; no trained models. |
@@ -243,7 +242,7 @@ e22-3yp-Modu-Rehab-Home/
 | Design planning | Refine system interfaces, mechanical attachments, and electronics. | **Ongoing planning**; no completed hardware artifacts. |
 | Board verification | Confirm physical ESP32 model, upload, and verify Serial behavior. | **Done** for the ESP32-S3 N16R8. |
 | Individual sensing | One BMI160 → multiple IMUs → load cell/HX711 → encoders → EMG. | **In progress**: BMI160, HX711 and EMG bench tested individually. |
-| Motion simulator | Live 3D arm for patient and therapist: camera mode first, then sensor mode. | **Camera mode working**; sensor mode implemented and tested with simulated hardware, awaiting wiring. |
+| Motion simulator | Live 3D arm for patient and therapist: sensor mode. | Sensor mode implemented and tested with simulated hardware; hardware bring-up in progress. |
 | Measurement pipeline | Calibration, synchronization, filtering, and reference comparisons. | **Planned**. |
 | Rehabilitation application | Backend, session storage, dashboard, and offline behavior. | **Planned**. |
 | Assessment and assistance | Rule-based baseline → Decision Tree → Random Forest comparison; bounded AI explanations. | **Planned**. |
@@ -360,7 +359,7 @@ Then, in two terminals:
 
 ```powershell
 cd software\backend;          ..\..\.venv\Scripts\python -m app
-cd software\data_processing;  ..\..\.venv\Scripts\python -m modurehab_motion.sources.camera --preview
+cd software\data_processing;  ..\..\.venv\Scripts\python -m modurehab_motion.sources.sensors --port COM11
 ```
 
 Open `http://localhost:8000/` and choose the patient or therapist view. The

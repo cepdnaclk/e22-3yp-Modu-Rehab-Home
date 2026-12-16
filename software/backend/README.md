@@ -7,7 +7,7 @@ It also records every source connection and replays recordings.
 
 | Endpoint | Purpose |
 | --- | --- |
-| `WS /ws/publish?source=camera\|sensors\|demo\|replay` | Pose sources send `pose` and `status` messages and receive `calibrate` commands. |
+| `WS /ws/publish?source=sensors\|demo\|replay` | Pose sources send `pose` and `status` messages and receive `calibrate` commands. |
 | `WS /ws/view` | Pages receive poses and status, and send `calibrate`, `exercise` and `reset_reps`. |
 | `GET /api/status` | Connected sources, viewers, recording and replay state, current exercise. |
 | `GET /api/recordings`, `GET /api/recordings/{name}` | List and download recordings (`.jsonl`). |

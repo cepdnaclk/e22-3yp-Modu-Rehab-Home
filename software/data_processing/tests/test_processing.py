@@ -15,7 +15,7 @@ from modurehab_motion.sources.demo import demo_joints
 # ---- protocol --------------------------------------------------------------
 
 def test_make_pose_message_is_valid_and_clamped():
-    msg = make_pose_message("camera", "s1", "right",
+    msg = make_pose_message("sensors", "s1", "right",
                             {"elbow_flex": 200.0, "wrist_flex": 10.0}, {"elbow_flex": 1.4})
     assert msg["joints"]["elbow_flex"] == 150.0
     assert msg["quality"]["elbow_flex"] == 1.0
@@ -101,9 +101,9 @@ def test_compare_pairs_nearest_samples(tmp_path):
     for i in range(50):
         t = 1_000_000 + i * 33
         lines.append(make_pose_message("sensors", "s", "right", {"elbow_flex": 60.0}, t_ms=t))
-        lines.append(make_pose_message("camera", "s", "right", {"elbow_flex": 63.0}, t_ms=t + 10))
+        lines.append(make_pose_message("replay", "s", "right", {"elbow_flex": 63.0}, t_ms=t + 10))
     path.write_text("\n".join(json.dumps(m) for m in lines), encoding="utf-8")
-    report = compare(load(path, "sensors"), load(path, "camera"))
+    report = compare(load(path, "sensors"), load(path, "replay"))
     assert report["elbow_flex"]["pairs"] == 50
     assert report["elbow_flex"]["bias"] == pytest.approx(3.0)
     assert report["elbow_flex"]["mae"] == pytest.approx(3.0)

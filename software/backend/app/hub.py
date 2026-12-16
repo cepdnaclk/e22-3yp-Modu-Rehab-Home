@@ -12,7 +12,7 @@ from fastapi import WebSocket
 
 log = logging.getLogger(__name__)
 
-SOURCES = ("camera", "sensors", "demo", "replay")
+SOURCES = ("sensors", "demo", "replay")
 JOINT_LIMITS = {
     "shoulder_flex": (-60.0, 180.0),
     "shoulder_abd": (-30.0, 180.0),

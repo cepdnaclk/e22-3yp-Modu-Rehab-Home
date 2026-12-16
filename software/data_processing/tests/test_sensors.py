@@ -195,3 +195,48 @@ def test_fake_serial_produces_parsable_packets():
     port = FakeSerial(rate_hz=1000)
     packet = parse_packet(port.readline().decode())
     assert len(packet["imu"]) == 2 and json.dumps(packet)
+
+
+# ---- hand IMU (wrist flexion and deviation) ---------------------------------
+
+def hand_rotations(joints, side, hand_heading_deg):
+    upper, fore = sensor_rotations(joints, side, 0.0)
+    frame = angles.body_frame(RIGHT, UP, side)
+    pts = arm_points(joints, frame, side)
+    c, s = np.cos(np.radians(hand_heading_deg)), np.sin(np.radians(hand_heading_deg))
+    yaw = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])
+    return upper, fore, yaw @ sensor_rotation(pts.hand_dir, pts.palm_normal)
+
+
+def hand_packet(rots, t_ms, prev=None):
+    gyros = [body_rate_dps(p, r, 0.02) if prev else [0.0] * 3
+             for p, r in zip(prev or rots, rots)]
+    return {"t": t_ms, "imu": [imu_reading(r, g) for r, g in zip(rots, gyros)], "enc": [None, None]}
+
+
+@pytest.mark.parametrize("side", ["right", "left"])
+@pytest.mark.parametrize("wrist", [
+    {"wrist_flex": 40.0}, {"wrist_flex": -50.0}, {"wrist_dev": 20.0, "wrist_flex": 10.0},
+])
+def test_hand_imu_gives_wrist_angles(side, wrist):
+    """In the neutral pose wrist movement is a rotation about the vertical axis,
+    which the accelerometer cannot see: the gyro has to carry it."""
+    est = SensorJointEstimator(side=side, hand_imu=2)
+    neutral = {"elbow_flex": 90.0}
+    samples = []
+    for i in range(50):
+        est.ingest(hand_packet(hand_rotations(neutral, side, 50.0), i * 20))
+        samples.append(est.snapshot())
+    est.calibrate(samples)
+    prev = hand_rotations(neutral, side, 50.0)
+    steps = 100
+    for i in range(1, steps + 26):
+        k = min(i / steps, 1.0)
+        pose = {**neutral, **{n: k * v for n, v in wrist.items()}}
+        rots = hand_rotations(pose, side, 50.0)
+        est.ingest(hand_packet(rots, 1000 + i * 20, prev))
+        prev = rots
+    joints, quality = est.joints()
+    assert joints["wrist_flex"] == pytest.approx(wrist.get("wrist_flex", 0.0), abs=2.0)
+    assert joints["wrist_dev"] == pytest.approx(wrist.get("wrist_dev", 0.0), abs=2.0)
+    assert quality["wrist_flex"] > 0.5

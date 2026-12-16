@@ -1,7 +1,7 @@
-"""Joint-angle geometry shared by the camera and sensor pose sources.
+"""Joint-angle geometry shared by the sensor pose source and the tests.
 
 Every function works on 3D direction vectors, so it does not matter whether
-the vectors came from camera landmarks or from IMU orientations.
+the vectors came from IMU orientations or from synthetic data.
 
 Body frame used throughout (all unit vectors):
     up       - from the hips toward the shoulders

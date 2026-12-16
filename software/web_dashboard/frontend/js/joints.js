@@ -27,13 +27,12 @@ export const RELAXED = {
 
 export const SOURCE_STYLE = {
   sensors: { label: 'Sensors', color: '#2463c5' },
-  camera: { label: 'Camera', color: '#0c9488' },
   replay: { label: 'Replay', color: '#d98a1c' },
   demo: { label: 'Demo', color: '#8a63d2' },
 };
 
 // Preferred source when several are live: real sensors first.
-export const SOURCE_PRIORITY = ['sensors', 'camera', 'replay', 'demo'];
+export const SOURCE_PRIORITY = ['sensors', 'replay', 'demo'];
 
 export const EXERCISE_PRESETS = [
   { name: 'Elbow curl', joint: 'elbow_flex', low: 30, high: 100, target_reps: 10 },

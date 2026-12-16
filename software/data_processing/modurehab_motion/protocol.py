@@ -41,7 +41,7 @@ NEUTRAL_POSE: dict[str, float] = {
     "wrist_dev": 0.0,
 }
 
-SOURCES = ("camera", "sensors", "demo", "replay")
+SOURCES = ("sensors", "demo", "replay")
 SIDES = ("right", "left")
 
 

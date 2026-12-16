@@ -25,13 +25,11 @@
     </div>
 
     <p class="note">
-      The 3D arm moves when a <b>pose source</b> is running: the camera
-      (<code>python -m modurehab_motion.sources.camera --preview</code>), the sensors
+      The 3D arm moves when a <b>pose source</b> is running: the wearable sensors
       (<code>python -m modurehab_motion.sources.sensors --port COM11</code>) or the demo
       (<code>python -m modurehab_motion.sources.demo</code>), run from
-      <code>software/data_processing</code>. Only joint angles are sent over the network,
-      never camera video.<br><br>
-      Development prototype — not a medical device. Angles from a single camera are approximate.
+      <code>software/data_processing</code>. Only joint angles are sent over the network.<br><br>
+      Development prototype — not a medical device. Sensor angles are not clinically validated.
     </p>
   </main>
 </body>

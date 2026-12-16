@@ -100,6 +100,8 @@ def main(argv: list[str] | None = None) -> None:
                         help="IMU slot on the upper arm (0 = 0x68, 1 = 0x69, -1 = none)")
     parser.add_argument("--forearm-imu", type=int, default=1,
                         help="IMU slot on the forearm (0 = 0x68, 1 = 0x69, -1 = none)")
+    parser.add_argument("--hand-imu", type=int, default=-1,
+                        help="IMU slot on the back of the hand (2 = third IMU, -1 = none)")
     parser.add_argument("--elbow-cpr", type=float, default=0,
                         help="elbow encoder counts per revolution (0 = not fitted)")
     parser.add_argument("--wrist-cpr", type=float, default=0,
@@ -114,6 +116,7 @@ def main(argv: list[str] | None = None) -> None:
         side=args.side,
         upper_imu=None if args.upper_imu < 0 else args.upper_imu,
         forearm_imu=None if args.forearm_imu < 0 else args.forearm_imu,
+        hand_imu=None if args.hand_imu < 0 else args.hand_imu,
         elbow_encoder=EncoderConfig(args.elbow_cpr, args.elbow_dir) if args.elbow_cpr > 0 else None,
         wrist_encoder=EncoderConfig(args.wrist_cpr, args.wrist_dir) if args.wrist_cpr > 0 else None,
     )

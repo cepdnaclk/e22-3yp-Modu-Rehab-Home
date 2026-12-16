@@ -6,7 +6,7 @@ permalink: /design/motion-protocol.html
 
 # Motion simulator protocol (v1)
 
-This document is the contract between every **pose source** (camera, sensors,
+This document is the contract between every **pose source** (sensors,
 replay, demo), the **relay server** (`software/backend/app/`) and every
 **viewer** (`software/web_dashboard/frontend/`). Any source that produces this
 message can drive the 3D arm, so a source can be swapped without touching the
@@ -14,7 +14,7 @@ server or the viewers.
 
 ```
 pose source ──/ws/publish──► server ──/ws/view──► patient viewer
-(camera now,                  (relay,             therapist viewer
+(sensors,                     (relay,             therapist viewer
  sensors later)                record, replay)
 ```
 
@@ -48,7 +48,7 @@ shoulder movement.
 {
   "type": "pose",
   "v": 1,
-  "source": "camera",
+  "source": "sensors",
   "session": "demo-001",
   "side": "right",
   "t_ms": 1765550000123,
@@ -64,7 +64,7 @@ shoulder movement.
 | --- | --- | --- |
 | `type` | yes | Always `"pose"`. |
 | `v` | yes | Protocol version, currently `1`. |
-| `source` | yes | `camera`, `sensors`, `demo` or `replay`. Viewers show one arm per source. |
+| `source` | yes | `sensors`, `demo` or `replay`. Viewers show one arm per source. |
 | `session` | yes | Free-text session identifier used for recordings. Never a patient's name. |
 | `side` | yes | `right` or `left`. |
 | `t_ms` | yes | Sample time in Unix milliseconds on the source computer. |
@@ -78,7 +78,7 @@ The server adds `rx_ms`, its own receive time, before relaying the message.
 
 | Message | Direction | Effect |
 | --- | --- | --- |
-| `{"type":"status","source":"camera","state":"calibrating","detail":"Hold still 2 s"}` | source → viewers | Shows calibration or tracking state on screen. |
+| `{"type":"status","source":"sensors","state":"calibrating","detail":"Hold still 2 s"}` | source → viewers | Shows calibration or tracking state on screen. |
 | `{"type":"calibrate"}` | viewer → server → sources | Starts the calibration countdown on every connected source. |
 | `{"type":"exercise","joint":"elbow_flex","low":30,"high":90,"target_reps":10}` | viewer → all viewers | Sets the exercise for the repetition counter. The server keeps the latest one. |
 | `{"type":"reset_reps"}` | viewer → all viewers | Resets every repetition counter. |
@@ -91,13 +91,13 @@ The ESP32 `motion-stream` firmware prints one JSON object per line at 50 Hz on
 USB serial. Lines starting with `#` are human-readable status messages.
 
 ```json
-{"t":123456,"imu":[[0.01,-0.99,0.02,0.10,-0.05,0.02],null],"enc":[null,null],"emg_mv":212,"force_raw":-568101}
+{"t":123456,"imu":[[0.01,-0.99,0.02,0.10,-0.05,0.02],null,null,null],"enc":[null,null],"emg_mv":212,"force_raw":-568101}
 ```
 
 | Field | Meaning |
 | --- | --- |
 | `t` | ESP32 `millis()` time stamp. |
-| `imu` | Two entries: `[0]` is the BMI160 at `0x68` (upper arm), `[1]` is the BMI160 at `0x69` (forearm). Each is `[ax, ay, az]` in g and `[gx, gy, gz]` in °/s after gyro bias removal, or `null` when absent. |
+| `imu` | Four entries: `[0]` upper arm (bus 0, `0x68`), `[1]` forearm (bus 0, `0x69`), `[2]` hand (bus 1, `0x68`), `[3]` trunk/spare (bus 1, `0x69`). Each is `[ax, ay, az]` in g and `[gx, gy, gz]` in °/s after gyro bias removal, or `null` when absent. |
 | `enc` | Raw counts for the elbow and wrist quadrature encoders, or `null` when the pins are unassigned. |
 | `emg_mv` | GPIO1 voltage in mV after the 10 kΩ/10 kΩ divider. |
 | `force_raw` | Latest HX711 raw count, or `null`. |

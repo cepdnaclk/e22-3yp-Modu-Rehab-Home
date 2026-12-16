@@ -16,6 +16,14 @@ inline constexpr uint32_t kI2cFrequencyHz = 100000;
 inline constexpr uint8_t kImuUpperArmAddress = 0x68;  // SA0 -> GND (bench tested)
 inline constexpr uint8_t kImuForearmAddress = 0x69;   // SA0 -> 3V3
 
+// Second I2C bus (ESP32-S3 has two controllers) for the hand and trunk IMUs:
+// a BMI160 only has two addresses, so more than two IMUs need another bus.
+// PROPOSED pins: not yet verified on the board; change them if they clash.
+inline constexpr int8_t kI2c1SdaPin = 10;
+inline constexpr int8_t kI2c1SclPin = 11;  // set both to -1 to disable bus 1
+inline constexpr uint8_t kImuHandAddress = 0x68;   // bus 1, SA0 -> GND
+inline constexpr uint8_t kImuTrunkAddress = 0x69;  // bus 1, SA0 -> 3V3 (spare/optional)
+
 // HX711 load-cell amplifier, as wired in the HX711 bench test.
 inline constexpr uint8_t kHx711DataPin = 4;
 inline constexpr uint8_t kHx711ClockPin = 5;

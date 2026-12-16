@@ -1,10 +1,10 @@
 // ModuRehab motion-stream firmware.
 //
-// Reads the upper-arm and forearm BMI160 IMUs, the optional joint encoders,
+// Reads up to four BMI160 IMUs (upper arm, forearm, hand, trunk), the optional joint encoders,
 // the EMG voltage and the HX711 load cell, and prints one JSON line per sample
 // at 50 Hz over USB serial for the simulator's sensor source:
 //
-//   {"t":123456,"imu":[[ax,ay,az,gx,gy,gz],null],"enc":[null,null],"emg_mv":212,"force_raw":-568101}
+//   {"t":123456,"imu":[[ax,ay,az,gx,gy,gz],null,null,null],"enc":[null,null],"emg_mv":212,"force_raw":-568101}
 //
 // Accelerations are in g, rotation rates in deg/s with the start-up gyro bias
 // removed. Lines starting with '#' are status messages for people.
@@ -24,13 +24,15 @@ namespace {
 namespace board = modurehab::board;
 
 constexpr uint32_t kSamplePeriodUs = 20000;  // 50 Hz
-constexpr size_t kImuCount = 2;
+constexpr size_t kImuCount = 4;  // upper arm, forearm, hand, trunk
 
 modurehab::Bmi160 imus[kImuCount] = {
     modurehab::Bmi160(board::kImuUpperArmAddress),
     modurehab::Bmi160(board::kImuForearmAddress),
+    modurehab::Bmi160(board::kImuHandAddress, Wire1),
+    modurehab::Bmi160(board::kImuTrunkAddress, Wire1),
 };
-const char* const kImuNames[kImuCount] = {"upper arm", "forearm"};
+const char* const kImuNames[kImuCount] = {"upper arm", "forearm", "hand", "trunk"};
 
 HX711 scale;
 bool forceValid = false;
@@ -67,6 +69,7 @@ void setupEncoders() {
 size_t setupImus() {
   size_t found = 0;
   for (size_t i = 0; i < kImuCount; ++i) {
+    if (i >= 2 && board::kI2c1SdaPin < 0) break;  // bus 1 disabled
     if (imus[i].begin()) {
       ++found;
       Serial.printf("# BMI160 %s at 0x%02X ready\n", kImuNames[i], imus[i].address());
@@ -145,6 +148,10 @@ void setup() {
 
   if (!Wire.begin(board::kI2cSdaPin, board::kI2cSclPin, board::kI2cFrequencyHz)) {
     Serial.println("# I2C initialization failed");
+  }
+  if (board::kI2c1SdaPin >= 0 &&
+      !Wire1.begin(board::kI2c1SdaPin, board::kI2c1SclPin, board::kI2cFrequencyHz)) {
+    Serial.println("# I2C bus 1 initialization failed");
   }
   analogSetPinAttenuation(board::kEmgPin, ADC_11db);
   scale.begin(board::kHx711DataPin, board::kHx711ClockPin);

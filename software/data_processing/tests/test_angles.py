@@ -1,4 +1,4 @@
-"""Joint-angle math: hand-checked cases, then full round trips.
+"""Joint-angle math: hand-checked cases, then a full round trip.
 
 World axes in the hand-checked cases: x = person's right, y = forward, z = up.
 """
@@ -9,7 +9,6 @@ import numpy as np
 import pytest
 
 from modurehab_motion import angles
-from modurehab_motion.camera_model import POSE, compute_camera_joints, pick_hand
 from modurehab_motion.kinematics import arm_points
 
 RIGHT, FWD, UP = np.eye(3)
@@ -107,38 +106,7 @@ def test_anatomical_position_is_supinated():
     assert rot == pytest.approx(90)
 
 
-# ---- round trip: joints -> synthetic camera landmarks -> joints -------------
-
-def random_rotation(seed):
-    rng = np.random.default_rng(seed)
-    q, _ = np.linalg.qr(rng.normal(size=(3, 3)))
-    return q * np.sign(np.linalg.det(q))  # proper rotation (det = +1)
-
-
-def synthetic_landmarks(joints, side, rotation):
-    """Build MediaPipe-like world landmarks seen by a camera at any angle."""
-    frame = angles.body_frame(RIGHT, UP, side)
-    sx = 1.0 if side == "right" else -1.0
-    shoulder = 0.2 * sx * RIGHT + 0.5 * UP
-    pts = arm_points(joints, frame, side, shoulder=shoulder)
-
-    pose = np.zeros((33, 3))
-    pose[POSE["right_shoulder"]] = 0.2 * RIGHT + 0.5 * UP
-    pose[POSE["left_shoulder"]] = -0.2 * RIGHT + 0.5 * UP
-    pose[POSE["right_hip"]] = 0.12 * RIGHT
-    pose[POSE["left_hip"]] = -0.12 * RIGHT
-    other = "left" if side == "right" else "right"
-    pose[POSE[f"{other}_elbow"]] = pose[POSE[f"{other}_shoulder"]] - 0.3 * UP
-    pose[POSE[f"{other}_wrist"]] = pose[POSE[f"{other}_shoulder"]] - 0.55 * UP
-    pose[POSE[f"{side}_elbow"]] = pts.elbow
-    pose[POSE[f"{side}_wrist"]] = pts.wrist
-
-    hand = np.zeros((21, 3))
-    hand[0], hand[5], hand[9], hand[17] = pts.wrist, pts.index_mcp, pts.middle_mcp, pts.pinky_mcp
-    hand -= hand[[0, 5, 9, 17]].mean(axis=0)  # hand landmarks use their own origin
-
-    return pose @ rotation.T, hand @ rotation.T
-
+# ---- round trip: joints -> arm geometry -> joints ----------------------------
 
 GRID = list(itertools.product(
     [0, 35, 70],            # shoulder_flex
@@ -151,50 +119,19 @@ GRID = list(itertools.product(
 
 
 @pytest.mark.parametrize("side", ["right", "left"])
-def test_camera_round_trip(side):
+def test_forward_kinematics_round_trip(side):
+    """Known joint angles -> 3D arm directions -> the same angles back."""
+    frame = angles.body_frame(RIGHT, UP, side)
     names = ["shoulder_flex", "shoulder_abd", "elbow_flex", "forearm_rot", "wrist_flex", "wrist_dev"]
-    for i, values in enumerate(GRID):
+    for values in GRID:
         expected = dict(zip(names, values))
-        pose, hand = synthetic_landmarks(expected, side, random_rotation(i))
-        joints, quality = compute_camera_joints(pose, np.ones(33), hand, side)
+        pts = arm_points(expected, frame, side)
+        got = {}
+        got["shoulder_flex"], got["shoulder_abd"] = angles.shoulder_angles(pts.d_upper, frame)
+        got["elbow_flex"] = angles.elbow_flexion(pts.d_upper, pts.d_forearm)
+        got["forearm_rot"] = angles.forearm_rotation(
+            pts.d_upper, pts.d_forearm, pts.palm_normal, frame, side)
+        h, a, n = angles.hand_frame(pts.wrist, pts.index_mcp, pts.middle_mcp, pts.pinky_mcp, side)
+        got["wrist_flex"], got["wrist_dev"] = angles.wrist_angles(pts.d_forearm, h, a, n)
         for name in names:
-            assert joints[name] == pytest.approx(expected[name], abs=1e-6), (name, expected)
-        assert quality["elbow_flex"] == 1.0
-
-
-def test_missing_hand_gives_arm_only():
-    pose, _ = synthetic_landmarks({"elbow_flex": 45}, "right", np.eye(3))
-    joints, quality = compute_camera_joints(pose, np.ones(33), None, "right")
-    assert joints["elbow_flex"] == pytest.approx(45)
-    assert "wrist_flex" not in joints and quality["wrist_flex"] == 0.0
-
-
-def test_low_visibility_lowers_quality():
-    pose, hand = synthetic_landmarks({"elbow_flex": 45}, "right", np.eye(3))
-    vis = np.ones(33)
-    vis[POSE["right_wrist"]] = 0.2
-    _, quality = compute_camera_joints(pose, vis, hand, "right")
-    assert quality["elbow_flex"] == pytest.approx(0.2)
-
-
-def test_upper_body_only_uses_camera_up():
-    # Hips hidden: the body's "up" is assumed to be the camera's up (-y).
-    pose, hand = synthetic_landmarks({"elbow_flex": 90, "shoulder_flex": 30}, "right", np.eye(3))
-    # Convert to MediaPipe axes: x right, y down, z away from the camera
-    # (the person faces the camera, so their forward is -z).
-    to_mp = np.array([[-1, 0, 0], [0, 0, -1], [0, -1, 0]], dtype=float)
-    vis = np.ones(33)
-    vis[POSE["left_hip"]] = vis[POSE["right_hip"]] = 0.1
-    joints, _ = compute_camera_joints(pose @ to_mp.T, vis, hand @ to_mp.T, "right")
-    assert joints["shoulder_flex"] == pytest.approx(30, abs=1e-6)
-    assert joints["elbow_flex"] == pytest.approx(90, abs=1e-6)
-
-
-def test_pick_hand_uses_position_and_handedness():
-    wrist = (0.50, 0.60)
-    hands = [(0.52, 0.61), (0.30, 0.60)]
-    assert pick_hand(wrist, hands) == 0
-    # The nearest hand is labelled Left: never use it for the right arm.
-    assert pick_hand(wrist, hands, hand_labels=["Left", "Right"], side="right") is None
-    assert pick_hand(wrist, hands, hand_labels=["Right", "Left"], side="right") == 0
-    assert pick_hand(wrist, [(0.9, 0.9)]) is None  # too far away
+            assert got[name] == pytest.approx(expected[name], abs=1e-6), (name, expected)

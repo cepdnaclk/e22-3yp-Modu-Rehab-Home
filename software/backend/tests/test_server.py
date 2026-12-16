@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from app.main import create_app
 
 
-def pose(source="camera", elbow=45.0, t_ms=None, session="test"):
+def pose(source="sensors", elbow=45.0, t_ms=None, session="test"):
     return {"type": "pose", "v": 1, "source": source, "session": session, "side": "right",
             "t_ms": t_ms or int(time.time() * 1000), "joints": {"elbow_flex": elbow}}
 
@@ -34,7 +34,7 @@ def test_pose_reaches_every_viewer(client):
     with client.websocket_connect("/ws/view") as v1, client.websocket_connect("/ws/view") as v2:
         assert v1.receive_json()["type"] == "hello"
         assert v2.receive_json()["type"] == "hello"
-        with client.websocket_connect("/ws/publish?source=camera") as pub:
+        with client.websocket_connect("/ws/publish?source=sensors") as pub:
             pub.send_text(json.dumps(pose(elbow=72.5)))
             for v in (v1, v2):
                 msg = receive_until(v, "pose")
@@ -45,10 +45,10 @@ def test_pose_reaches_every_viewer(client):
 def test_invalid_pose_is_rejected_not_relayed(client):
     with client.websocket_connect("/ws/view") as viewer:
         viewer.receive_json()
-        with client.websocket_connect("/ws/publish?source=camera") as pub:
+        with client.websocket_connect("/ws/publish?source=sensors") as pub:
             pub.send_text(json.dumps(pose(elbow=500)))
             assert pub.receive_json()["type"] == "error"
-            pub.send_text(json.dumps(pose(source="sensors")))  # wrong source for this socket
+            pub.send_text(json.dumps(pose(source="demo")))  # wrong source for this socket
             assert pub.receive_json()["type"] == "error"
             pub.send_text("not json")
             assert pub.receive_json()["type"] == "error"
@@ -67,7 +67,7 @@ def test_new_viewer_gets_latest_pose_and_sources(client):
 
 
 def test_calibrate_is_forwarded_to_sources(client):
-    with client.websocket_connect("/ws/publish?source=camera") as pub:
+    with client.websocket_connect("/ws/publish?source=sensors") as pub:
         with client.websocket_connect("/ws/view") as viewer:
             viewer.receive_json()
             viewer.send_text(json.dumps({"type": "calibrate"}))
@@ -78,11 +78,11 @@ def test_calibrate_is_forwarded_to_sources(client):
 def test_status_messages_are_relayed(client):
     with client.websocket_connect("/ws/view") as viewer:
         viewer.receive_json()
-        with client.websocket_connect("/ws/publish?source=camera") as pub:
+        with client.websocket_connect("/ws/publish?source=sensors") as pub:
             pub.send_text(json.dumps({"type": "status", "state": "calibrating", "detail": "Hold still"}))
             assert receive_until(viewer, "status")["state"] == "connected"
             msg = receive_until(viewer, "status")
-            assert msg["source"] == "camera" and msg["state"] == "calibrating"
+            assert msg["source"] == "sensors" and msg["state"] == "calibrating"
 
 
 def test_exercise_is_shared_and_validated(client):
@@ -107,13 +107,13 @@ def test_unknown_source_is_refused(client):
 
 
 def test_recording_list_download_and_replay(client):
-    with client.websocket_connect("/ws/publish?source=camera") as pub:
+    with client.websocket_connect("/ws/publish?source=sensors") as pub:
         base = int(time.time() * 1000)
         for i in range(5):
             pub.send_text(json.dumps(pose(elbow=10.0 * i, t_ms=base + 20 * i, session="trial 1")))
         time.sleep(0.2)
     items = client.get("/api/recordings").json()
-    assert len(items) == 1 and "_camera_trial-1.jsonl" in items[0]["name"]
+    assert len(items) == 1 and "_sensors_trial-1.jsonl" in items[0]["name"]
     name = items[0]["name"]
     lines = client.get(f"/api/recordings/{name}").text.strip().splitlines()
     assert len(lines) == 5

@@ -1,1 +1,1 @@
-"""Pose sources: camera, sensors, demo and replay."""
+"""Pose sources: sensors, demo and replay."""

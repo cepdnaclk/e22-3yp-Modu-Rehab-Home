@@ -110,10 +110,9 @@ export class LiveSession {
       if (st.state === 'calibrating') return `${st.detail || 'Calibrating…'}  (neutral pose: upper arm at your side, elbow bent 90°, thumb up)`;
     }
     const p = this.primary && this.statuses[this.primary];
-    if (p?.state === 'no_person') return 'Camera cannot see you — step into view';
     if (p?.state === 'no_data') return 'No data from the sensors — check the USB cable';
     if (p?.state === 'calibration_failed') return `Calibration failed: ${p.detail}`;
-    if (!this.primary) return 'Waiting for a movement source (camera, sensors or demo)…';
+    if (!this.primary) return 'Waiting for a movement source (sensors or demo)…';
     if (!this.isLive(this.primary)) return 'Movement data paused';
     return '';
   }
