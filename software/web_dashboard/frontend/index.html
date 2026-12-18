@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ModuRehab Motion Simulator</title>
+  <link rel="icon" href="img/modurehab-icon.svg">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main class="landing">
+    <a class="brand" href="./"><img src="img/modurehab-icon.svg" alt=""> ModuRehab Home</a>
+    <h1>Motion simulator</h1>
+    <p class="lead">Watch the arm and wrist move in 3D, live, while an exercise is performed.</p>
+
+    <div class="choices">
+      <a class="choice" href="patient.html">
+        <h3>Patient view</h3>
+        <p>Large 3D arm, repetition counter and the target range for the current exercise.</p>
+      </a>
+      <a class="choice" href="therapist.html">
+        <h3>Therapist view</h3>
+        <p>Live joint angles, data quality, charts, exercise setup, calibration and session replay.</p>
+      </a>
+    </div>
+
+    <p class="note">
+      The 3D arm moves when a <b>pose source</b> is running: the wearable sensors
+      (<code>python -m modurehab_motion.sources.sensors --port COM11</code>) or the demo
+      (<code>python -m modurehab_motion.sources.demo</code>), run from
+      <code>software/data_processing</code>. Only joint angles are sent over the network.<br><br>
+      Development prototype — not a medical device. Sensor angles are not clinically validated.
+    </p>
+  </main>
+</body>
+</html>

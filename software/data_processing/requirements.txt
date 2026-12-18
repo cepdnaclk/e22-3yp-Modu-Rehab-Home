@@ -1,0 +1,5 @@
+# Pose sources and motion math (software/data_processing)
+numpy>=2.0
+websockets>=13
+pyserial>=3.5
+pytest>=8

@@ -1,14 +1,28 @@
-# Rehabilitation backend
+# Backend: motion relay server
 
-This directory is reserved for device-data ingestion, session management, and
-interfaces used by the rehabilitation dashboard.
+The current backend is the relay server for the
+[motion simulator](../../docs/design/motion-simulator.md). It receives joint
+angles from pose sources and forwards them to the patient and therapist pages.
+It also records every source connection and replays recordings.
 
-- `app/`: future backend application and service integration code.
-- `tests/`: future backend unit and integration tests.
+| Endpoint | Purpose |
+| --- | --- |
+| `WS /ws/publish?source=sensors\|demo\|replay` | Pose sources send `pose` and `status` messages and receive `calibrate` commands. |
+| `WS /ws/view` | Pages receive poses and status, and send `calibrate`, `exercise` and `reset_reps`. |
+| `GET /api/status` | Connected sources, viewers, recording and replay state, current exercise. |
+| `GET /api/recordings`, `GET /api/recordings/{name}` | List and download recordings (`.jsonl`). |
+| `POST /api/replay`, `POST /api/replay/stop` | Replay a recording to every page. |
+| `/` | Serves `../web_dashboard/frontend/`. |
 
-The backend will coordinate data processing, ML inference, AI assistant
-requests, and future persistence. Frameworks, protocols, a database, and
-deployment have not been selected or implemented. No dependencies are added.
+```powershell
+..\..\.venv\Scripts\python -m app            # from software/backend; port 8000
+..\..\.venv\Scripts\python -m pytest         # server tests
+```
 
-Broader sensor and system tests remain in the repository-level `tests/` directory.
-See [the planned software architecture](../../docs/design/software-architecture.md).
+Recordings go to `recordings/`, which Git ignores. Set
+`MODUREHAB_RECORDINGS=<folder>` to store them elsewhere, or
+`MODUREHAB_RECORD=0` to turn recording off.
+
+The server has no authentication and is meant for a trusted local network
+only. Accounts, persistent session storage and remote access remain planned
+work; see [the planned software architecture](../../docs/design/software-architecture.md).

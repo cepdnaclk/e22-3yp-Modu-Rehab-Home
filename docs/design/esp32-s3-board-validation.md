@@ -66,13 +66,18 @@ silkscreen exposes these pins from top to bottom:
 | Function | GPIO | Validation state |
 | --- | --- | --- |
 | Onboard RGB LED | 48 | Physically verified with red, green, blue, white and off states. |
-| I2C SDA | 8 | Controller initialized; awaiting a soldered I2C device. |
-| I2C SCL | 9 | Controller initialized; awaiting a soldered I2C device. |
+| I2C SDA | 8 | BMI160 at `0x68` detected and read ([report](bmi160-esp32-test-report.md)). |
+| I2C SCL | 9 | As above. |
+| Forearm BMI160 | I2C `0x69` (SA0 → 3V3) | Selected for the motion simulator; not yet tested. |
+| HX711 DT / SCK | 4 / 5 | Raw counts received ([report](hx711-esp32-test-report.md)). |
+| EMG signal (after 10 kΩ/10 kΩ divider) | 1 | Flex response recorded ([report](emg-esp32-test-report.md)). |
+| Elbow and wrist encoders | Unassigned | Placeholders in `board_config.h`; assigned once the encoder type and voltage are known. |
 
-Pins for EMG, HX711 and the elbow and wrist encoders remain unassigned until
-their exact electrical interfaces are confirmed. This avoids committing to a
-pin map before voltage levels, interrupt requirements and encoder types are
-known.
+All assignments live in
+[`board_config.h`](../../firmware/esp32/include/board_config.h). The default
+PlatformIO environment builds the motion-stream firmware (`src/main.cpp`) used
+by the [motion simulator](motion-simulator.md). The original I2C scanner is now
+the `i2c-scanner` environment.
 
 ## Completed tests
 
@@ -83,6 +88,5 @@ known.
 5. Initialized I2C at 100 kHz on GPIO 8 and GPIO 9.
 6. Confirmed that the disconnected I2C bus reports no false devices.
 
-The BMI160 test is pending soldered header connections. EMG testing is pending
-a protected split supply, voltage-divider components, a multimeter and a safe
-isolated acquisition arrangement.
+The BMI160, HX711 and EMG were later bench tested individually; see their
+reports. Testing the two-IMU motion stream on the board is the next step.
