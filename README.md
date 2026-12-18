@@ -32,6 +32,7 @@
 
 ## 🦾 Introduction
 
+
 ModuRehab Home explores a modular approach to elbow and wrist rehabilitation.
 The proposed platform brings together joint motion, muscle activity, and
 interaction-force measurements so exercise sessions can be reviewed in context.
